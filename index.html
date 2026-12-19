@@ -8112,5 +8112,170 @@ const submissionsData = [
 
 })();
 </script>
+	<!-- ========== 视频禁止自动播放：点击后才播放 ========== -->
+<style>
+    .video-player {
+        position: relative;
+        overflow: hidden;
+        background: #000;
+        border-radius: 15px 15px 0 0;
+    }
+    .video-player video {
+        width: 100%;
+        height: 220px;
+        display: block;
+        background: #000;
+        object-fit: cover;
+        cursor: pointer;
+    }
+    .video-play-mask {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        z-index: 5;
+        gap: 8px;
+        transition: opacity 0.2s;
+    }
+    .video-play-mask i {
+        font-size: 42px;
+        color: #ff8fab;
+        filter: drop-shadow(0 0 10px rgba(232, 106, 146, 0.8));
+    }
+    .video-play-mask.hidden {
+        display: none;
+    }
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    // 暂停所有视频（可指定保留某一个）
+    function pauseAllVideos(except) {
+        document.querySelectorAll('video').forEach(function (v) {
+            if (v !== except) {
+                try { v.pause(); } catch (e) {}
+            }
+        });
+    }
+
+    // 把指向本地 mp4 的 iframe 替换成可点击播放的 <video>
+    function setupVideos() {
+        document.querySelectorAll('.video-player, .video-item').forEach(function (box) {
+            var iframe = box.querySelector('iframe');
+            if (iframe) {
+                var src = iframe.getAttribute('src') || '';
+                if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.src = src;
+                    video.controls = true;
+                    video.playsInline = true;
+                    video.setAttribute('playsinline', '');
+                    video.setAttribute('webkit-playsinline', '');
+                    video.preload = 'none';
+                    video.autoplay = false;
+                    iframe.parentNode.replaceChild(video, iframe);
+                }
+            }
+
+            var videos = box.querySelectorAll('video');
+            videos.forEach(function (video) {
+                video.autoplay = false;
+                video.removeAttribute('autoplay');
+                video.loop = false;
+                video.controls = true;
+                video.setAttribute('preload', 'none');
+                // 如果已经被自动播放，立即暂停并回到开头
+                if (!video.dataset.userClicked) {
+                    try {
+                        video.pause();
+                        video.currentTime = 0;
+                    } catch (e) {}
+                }
+            });
+
+            if (videos.length > 0 && !box.querySelector('.video-play-mask')) {
+                box.style.position = 'relative';
+                var mask = document.createElement('div');
+                mask.className = 'video-play-mask';
+                mask.innerHTML = '<i class="fas fa-play-circle"></i><span>点击播放视频</span>';
+                box.appendChild(mask);
+
+                mask.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var v = box.querySelector('video');
+                    if (!v) return;
+
+                    // 标记为用户主动点击，允许播放
+                    v.dataset.userClicked = '1';
+                    pauseAllVideos(v);
+                    mask.classList.add('hidden');
+
+                    v.preload = 'auto';
+                    try { v.load(); } catch (err) {}
+                    var p = v.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(function () {});
+                    }
+                });
+
+                var firstVideo = videos[0];
+                firstVideo.addEventListener('ended', function () {
+                    mask.classList.remove('hidden');
+                    mask.querySelector('span').textContent = '重新播放';
+                });
+            }
+        });
+    }
+
+    // 拦截视频自动播放（只拦 <video>，不影响音乐播放器）
+    var origPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+        if (this.tagName === 'VIDEO' && this.dataset.userClicked !== '1') {
+            return Promise.resolve();
+        }
+        return origPlay.apply(this, arguments);
+    };
+
+    function initVideoGuard() {
+        setupVideos();
+        document.querySelectorAll('video').forEach(function (v) {
+            if (v.dataset.userClicked !== '1') {
+                v.autoplay = false;
+                v.removeAttribute('autoplay');
+                try { v.pause(); } catch (e) {}
+            }
+        });
+    }
+
+    // 立即执行 + 延迟多次扫描，防止原脚本在登录后动态触发播放
+    initVideoGuard();
+    setTimeout(initVideoGuard, 500);
+    setTimeout(initVideoGuard, 1500);
+    setTimeout(initVideoGuard, 3000);
+
+    // 点击登录、切换分页时重新扫描并暂停
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.tab-btn')) {
+            pauseAllVideos(null);
+        }
+        setTimeout(initVideoGuard, 300);
+    }, true);
+
+    // 离开页面/切后台时暂停视频
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) pauseAllVideos(null);
+    });
+})();
+</script>
 </body>
 </html>
