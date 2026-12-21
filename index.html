@@ -9010,9 +9010,8 @@ const submissionsData = [
     setTimeout(trySyncGain, 3000);
 })();
 </script>
-<!-- ========== 弹奏钢琴 88键 V17：试听原曲+自动弹奏联动 + 手动按键响原曲片段 + 更多暗恋可爱台词 ========== -->
+<!-- ========== 弹奏钢琴 88键 V19：自动弹奏同时按和弦伴奏 + MIDI跨轨保留和弦 + 修复特效节流 ========== -->
 <style>
-/* 修复投稿卡片重叠 */
 .submission-item{position:relative!important;padding:18px 16px!important;overflow:hidden!important}
 .submission-item .submission-author,.submission-item .submission-title{padding-right:88px!important;flex-wrap:wrap!important;line-height:1.4!important}
 .submission-item.rank-1::before,.submission-item.rank-2::before,.submission-item.rank-3::before{right:14px!important;top:14px!important;font-size:1.7rem!important}
@@ -9048,15 +9047,14 @@ body.dark-mode .piano-meta{color:#d5bfd0}
 .piano-score-viewport{position:relative;width:100%;height:66px;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,#fff9fb,#ffeef5);border:2px solid #ffd0e2;margin-bottom:8px}
 body.dark-mode .piano-score-viewport{background:linear-gradient(180deg,#221631,#1a1026);border-color:#4c3561}
 .piano-score-track{display:flex;align-items:center;height:100%;padding:0 50%;gap:7px;transition:transform .25s cubic-bezier(.22,1,.36,1);will-change:transform}
-.piano-note-chip{flex:0 0 auto;width:42px;height:48px;border-radius:10px;background:#fff;border:1.5px solid #ffd6e5;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;color:#b86b87}
+.piano-note-chip{flex:0 0 auto;min-width:42px;padding:0 6px;height:48px;border-radius:10px;background:#fff;border:1.5px solid #ffd6e5;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;color:#b86b87;box-sizing:border-box}
 body.dark-mode .piano-note-chip{background:#2d203d;border-color:#49345e;color:#d8bfd4}
-.piano-note-chip .chip-key{font-size:.78rem;color:#e86a92}
-.piano-note-chip .chip-note{font-size:.58rem;opacity:.75}
+.piano-note-chip .chip-key{font-size:.7rem;color:#e86a92;white-space:nowrap}
+.piano-note-chip .chip-note{font-size:.54rem;opacity:.75;white-space:nowrap}
 .piano-note-chip.passed{opacity:.42;transform:scale(.92)}
 .piano-note-chip.current{background:linear-gradient(135deg,#ff5c9a,#ff8fab);border-color:#fff;color:#fff;transform:scale(1.1);box-shadow:0 0 10px rgba(255,92,154,.5)}
 .piano-note-chip.current .chip-key{color:#fff}
 
-/* 88键横向滚动 */
 .piano-keyboard-scroll{position:relative;width:100%;height:200px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;user-select:none;-webkit-user-select:none;margin-bottom:4px;border-radius:14px;background:#f7e6ee;border:1.5px solid #ffc7dc;box-shadow:inset 0 3px 10px rgba(232,106,146,.18);scrollbar-width:thin;scrollbar-color:#ff8fab #ffe4ec}
 body.dark-mode .piano-keyboard-scroll{background:#1b1029;border-color:#51386b;box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
 .piano-keyboard-scroll::-webkit-scrollbar{height:7px}
@@ -9072,18 +9070,16 @@ body.dark-mode .piano-key-white{background:linear-gradient(180deg,#f8edf5 0%,#e8
 .piano-key-black{position:absolute;top:0;width:var(--bw);height:60%;background:linear-gradient(180deg,#3a2433 0%,#24141f 100%);border:1.2px solid #120910;border-radius:0 0 7px 7px;box-shadow:0 3px 0 #12080f,0 5px 8px rgba(0,0,0,.4);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4px;cursor:pointer;box-sizing:border-box;pointer-events:auto;transition:transform .08s,box-shadow .15s,background .18s}
 .piano-key-black .key-label{font-size:.62rem;font-weight:bold;color:#ffc4dc;pointer-events:none;min-height:12px;line-height:12px}
 .piano-key-black .key-note-name{font-size:.48rem;color:#b996ab;pointer-events:none}
-
 .piano-key-white.pressed,.piano-key-white:active{transform:translateY(3px);background:linear-gradient(180deg,#ffe1ef 0%,#ffc6dd 100%);box-shadow:0 0 0 #e9b2c7,0 2px 4px rgba(232,106,146,.3)}
 .piano-key-black.pressed,.piano-key-black:active{transform:translateY(3px);background:#5b2e4a;box-shadow:0 0 0 #12080f,0 2px 5px rgba(0,0,0,.5)}
 
-/* 亮眼但不刺眼的目标提示 */
 @keyframes clearTargetPulse{
     0%,100%{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(255,46,126,.75),0 0 14px 2px rgba(255,46,126,.42)}
     50%{box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(255,46,126,.95),0 0 20px 5px rgba(255,46,126,.62)}
 }
 .piano-key-white.target-key,.piano-key-black.target-key{z-index:22!important;border-color:#ff2e7e!important;animation:clearTargetPulse 2.2s ease-in-out infinite!important}
 .piano-key-white.target-key{background:linear-gradient(180deg,#fffdfe 0%,#ffcfe2 42%,#ff6ba9 100%)!important}
-.piano-key-white.target-key .key-label{color:#fff!important;background:#e6006e!important;box-shadow:0 0 6px rgba(230,0,110,.45);font-weight:bold}
+.piano-key-white.target-key .key-label{color:#fff!important;background:#e6006e!important;font-weight:bold}
 .piano-key-white.target-key .key-note-name{color:#9c004a!important;font-weight:bold}
 .piano-key-black.target-key{background:linear-gradient(180deg,#ff6ba9 0%,#d81b60 58%,#7c0032 100%)!important;border-color:#fff!important}
 .piano-key-black.target-key .key-label{color:#fff!important;font-size:.7rem!important}
@@ -9091,7 +9087,6 @@ body.dark-mode .piano-key-white{background:linear-gradient(180deg,#f8edf5 0%,#e8
 .piano-key.target-key::after{content:attr(data-hint);position:absolute;top:-24px;left:50%;transform:translateX(-50%);background:#fff;color:#d60065;border:1.5px solid #ff2e7e;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:bold;line-height:1.3;white-space:nowrap;box-shadow:0 2px 6px rgba(255,46,126,.25);pointer-events:none;z-index:60}
 
 #pianoFxCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
-
 #pianoComposerPanel{display:none;background:rgba(255,247,251,.95);border:1.5px dashed #ff9fbe;border-radius:14px;padding:10px;margin-bottom:8px}
 body.dark-mode #pianoComposerPanel{background:rgba(42,28,58,.95);border-color:#6e4b8a}
 #pianoComposerPanel.open{display:block}
@@ -9110,7 +9105,7 @@ body.dark-mode #pianoStage.piano-force-landscape{background:#140c22!important}
 #pianoStage.piano-force-landscape .piano-btn,#pianoStage.piano-force-landscape .piano-select{padding:4px 9px!important;font-size:.7rem!important}
 #pianoStage.piano-force-landscape .piano-status-bar{padding:4px 10px!important;margin-bottom:4px!important;flex-wrap:nowrap!important;font-size:.74rem!important}
 #pianoStage.piano-force-landscape .piano-score-viewport{height:42px!important;margin-bottom:4px!important;flex-shrink:0!important}
-#pianoStage.piano-force-landscape .piano-note-chip{width:32px!important;height:34px!important}
+#pianoStage.piano-force-landscape .piano-note-chip{height:34px!important;min-width:32px!important}
 #pianoStage.piano-force-landscape .piano-keyboard-scroll{flex:1 1 auto!important;height:auto!important;min-height:0!important;margin-bottom:0!important}
 #pianoStage.piano-force-landscape .piano-tip-line{display:none!important}
 .piano-exit-fs{display:none!important}
@@ -9121,8 +9116,8 @@ body.dark-mode #pianoStage.piano-force-landscape{background:#140c22!important}
 <script>
 (function(){
 'use strict';
-if(window.__pianoFull88KeyV17)return;
-window.__pianoFull88KeyV17=true;
+if(window.__pianoFull88KeyV19)return;
+window.__pianoFull88KeyV19=true;
 
 var origMediaPlay=HTMLMediaElement.prototype.play;
 function safePlay(m){try{return origMediaPlay?origMediaPlay.call(m):m.play();}catch(e){return Promise.reject(e);}}
@@ -9165,13 +9160,13 @@ tab9.innerHTML=
 '<button type="button" id="pianoUndoNoteBtn" class="piano-btn secondary">⌫ 退格</button>'+
 '<button type="button" id="pianoClearNotesBtn" class="piano-btn secondary">🗑 清空</button>'+
 '<button type="button" id="pianoSaveSongBtn" class="piano-btn">💾 保存</button></div>'+
-'<textarea id="customSongNotes" placeholder="点琴键自动录制，也可输入如：C4 D4 E4 G4"></textarea>'+
-'<div style="font-size:.74rem;color:#997182;margin-top:4px;">导入MP3只会识别旋律并标记提示键，不会自动演奏；打开「自动弹奏」开关才会自动演示。</div>'+
+'<textarea id="customSongNotes" placeholder="支持同时按和弦写法：C4+E4+G4 D4 F4"></textarea>'+
+'<div style="font-size:.74rem;color:#997182;margin-top:4px;">支持多键同时按和自动和弦伴奏；导入MIDI会自动保留和弦。</div>'+
 '<div class="composer-saved-list" id="composerSavedList"></div></div>'+
 '<div class="piano-score-viewport" id="pianoScoreViewport"><div class="piano-score-track" id="pianoScoreTrack"></div></div>'+
 '<div class="piano-keyboard-scroll" id="pianoKeyboardScroll"><div class="piano-keyboard-track" id="pianoKeyboardTrack"><div class="piano-white-row" id="pianoWhiteRow"></div><div id="pianoBlackLayer"></div></div></div>'+
 '<canvas id="pianoFxCanvas"></canvas>'+
-'<p class="piano-tip-line" style="text-align:center;font-size:.76rem;color:#997182;margin-top:2px;">左右滑动可看全部88键；电脑：A~; 弹白键，W~P 弹黑键，Z/X 切八度</p>'+
+'<p class="piano-tip-line" style="text-align:center;font-size:.76rem;color:#997182;margin-top:2px;">支持多键同时按和弦；左右滑动看88键；电脑：A~;白键 W~P黑键 Z/X切八度</p>'+
 '</div>';
 (pagContainer.querySelector('.container')||pagContainer).appendChild(tab9);
 
@@ -9193,7 +9188,6 @@ function stopSiteBackgroundMusic(){
     if(typeof window.pauseSiteMusic==='function'){try{window.pauseSiteMusic();}catch(e){}}
 }
 
-/* 88键 A0-C8 */
 var PC_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 var WHITE_PCS={0:true,2:true,4:true,5:true,7:true,9:true,11:true};
 var ALL_KEYS=[],NOTE_MAP={},MIDI_TO_NOTE={},keyDomMap={},whiteCount=0;
@@ -9222,11 +9216,7 @@ blackKeysList.forEach(function(k){
     blackLayer.appendChild(el);keyDomMap[k.note]=el;
 });
 
-function syncKeyboardMetrics(){
-    var kw=window.innerWidth<=768?36:42;
-    blackLayer.style.width=(whiteKeysList.length*kw)+'px';
-    updateKbLabels();
-}
+function syncKeyboardMetrics(){var kw=window.innerWidth<=768?36:42;blackLayer.style.width=(whiteKeysList.length*kw)+'px';updateKbLabels();}
 syncKeyboardMetrics();window.addEventListener('resize',syncKeyboardMetrics);
 
 var kbBaseMidi=60;
@@ -9246,50 +9236,75 @@ function playToneFreq(freq){
     var now=c.currentTime,o1=c.createOscillator(),o2=c.createOscillator(),o3=c.createOscillator(),g1=c.createGain(),f=c.createBiquadFilter();
     f.type='lowpass';f.frequency.setValueAtTime(freq>600?3800:2600,now);f.frequency.exponentialRampToValueAtTime(700,now+1.1);
     o1.type='triangle';o1.frequency.setValueAtTime(freq,now);o2.type='sine';o2.frequency.setValueAtTime(freq*2.002,now);o3.type='sine';o3.frequency.setValueAtTime(freq*.5,now);
-    g1.gain.setValueAtTime(.001,now);g1.gain.exponentialRampToValueAtTime(.35,now+.012);g1.gain.exponentialRampToValueAtTime(.0008,now+1.3);
+    g1.gain.setValueAtTime(.001,now);g1.gain.exponentialRampToValueAtTime(.28,now+.012);g1.gain.exponentialRampToValueAtTime(.0008,now+1.3);
     o1.connect(g1);o2.connect(g1);o3.connect(g1);g1.connect(f);f.connect(pianoBus);
     o1.start(now);o2.start(now);o3.start(now);o1.stop(now+1.35);o2.stop(now+1.35);o3.stop(now+1.35);
 }
 
-/* IndexedDB */
-var DB_NAME='maiyi_piano_manual_db_v11',STORE='songs',dbP=null;
+var DB_NAME='maiyi_piano_manual_db_v13',STORE='songs',dbP=null;
 function openDB(){if(dbP)return dbP;dbP=new Promise(function(res,rej){if(!window.indexedDB){rej(new Error('no idb'));return;}var req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=function(){res(req.result);};req.onerror=function(){rej(req.error);};});return dbP;}
 function dbPut(obj){return openDB().then(function(db){return new Promise(function(res){var tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(obj);tx.oncomplete=res;tx.onerror=res;});}).catch(function(){});}
 function dbAll(){return openDB().then(function(db){return new Promise(function(res){var tx=db.transaction(STORE,'readonly');var req=tx.objectStore(STORE).getAll();req.onsuccess=function(){res(req.result||[]);};req.onerror=function(){res([]);};});}).catch(function(){return [];});}
 
-/* 内置预设曲目 */
+function normalizeNote(note){
+    if(!note||note==='-')return null;
+    if(NOTE_MAP[note])return note;
+    var m=/^([A-G])(#|b)?(-?\d)$/.exec(note);if(!m)return null;
+    var base=m[1],acc=m[2]||'',oct=parseInt(m[3],10);
+    var midi=(oct+1)*12+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[base]+(acc==='#'?1:acc==='b'?-1:0);
+    midi=Math.max(21,Math.min(108,midi));
+    return MIDI_TO_NOTE[midi]||'C4';
+}
 function makeTimeline(noteStr,interval){
     var arr=noteStr.trim().split(/\s+/);
     var out=[],t=0;
-    arr.forEach(function(n){
-        if(n==='-'){t+=interval;return;}
-        if(NOTE_MAP[n]){out.push({t:t,dur:interval*0.9,midi:NOTE_MAP[n].midi,note:n});}
+    arr.forEach(function(tok){
+        if(tok==='-'){t+=interval;return;}
+        var parts=tok.split('+').map(normalizeNote).filter(Boolean);
+        if(parts.length)out.push({t:t,dur:interval*0.9,notes:parts,midis:parts.map(function(n){return NOTE_MAP[n].midi;})});
         t+=interval;
     });
     return out;
 }
-var BUILTIN_PRESETS=[
-    {id:'preset_1',name:'预设1：雨爱旋律（可放 preset1.mp3）',url:'preset1.mp3',midiUrl:'preset1.mid',duration:120,
-     notes:makeTimeline('A4 C5 D5 C5 A4 G4 F4 G4 A4 C5 D5 E5 D5 C5 A4 C5 D5 C5 A4 G4 F4 G4 F4 E4 D4 E4 F4 G4 A4 C5 D5 E5 D5 C5 A4 G4 A4 C5 D5 E5 D5 C5 A4 G4 A4 C5 A4 G4 F4 E4 F4 G4 F4 E4 D4 E4 F4 G4 A4',0.36)},
-    {id:'preset_2',name:'预设2：轻柔钢琴（可放 preset2.mp3）',url:'preset2.mp3',midiUrl:'preset2.mid',duration:120,
-     notes:makeTimeline('E4 G4 A4 C5 A4 G4 E4 D4 C4 D4 E4 G4 A4 C5 D5 C5 A4 G4 E4 D4 C4 E4 G4 A4 C5 B4 A4 G4 E4 D4 C4 E4 G4 A4 G4 E4 D4 C4 D4 E4 G4 C5 B4 A4 G4 E4 D4 C4',0.42)},
-    {id:'preset_3',name:'预设3：心动暗恋（可放 preset3.mp3）',url:'preset3.mp3',midiUrl:'preset3.mid',duration:120,
-     notes:makeTimeline('C4 E4 G4 A4 G4 E4 D4 C4 D4 E4 G4 A4 C5 A4 G4 E4 D4 C4 D4 E4 G4 E4 D4 C4 D4 E4 G4 A4 C5 B4 A4 G4 E4 D4 C4 E4 G4 A4 C5 A4 G4 E4 D4 C4',0.4)}
-];
+function stepsFromEvents(events){
+    if(!events||!events.length)return [];
+    events.sort(function(a,b){return a.t-b.t;});
+    var steps=[],i=0;
+    while(i<events.length){
+        var e=events[i],notes=[],midis=[];
+        if(e.notes&&e.notes.length){notes=e.notes.slice();midis=e.midis?e.midis.slice():notes.map(function(n){return NOTE_MAP[n]?NOTE_MAP[n].midi:60;});}
+        else if(e.note){notes=[e.note];midis=[e.midi!==undefined?e.midi:(NOTE_MAP[e.note]?NOTE_MAP[e.note].midi:60)];}
+        var clusterT=e.t,maxDur=e.dur||0.4;i++;
+        while(i<events.length&&Math.abs(events[i].t-clusterT)<0.075){
+            var ne=events[i];
+            if(ne.notes&&ne.notes.length){ne.notes.forEach(function(n,idx){if(notes.indexOf(n)===-1){notes.push(n);midis.push(ne.midis?ne.midis[idx]:NOTE_MAP[n].midi);}});}
+            else if(ne.note&&notes.indexOf(ne.note)===-1){notes.push(ne.note);midis.push(ne.midi!==undefined?ne.midi:NOTE_MAP[ne.note].midi);}
+            maxDur=Math.max(maxDur,ne.dur||0.4);i++;
+        }
+        var pair=[];for(var p=0;p<notes.length;p++){if(notes[p])pair.push({n:notes[p],m:midis[p]});}
+        pair.sort(function(a,b){return a.m-b.m;});
+        if(pair.length>5)pair=pair.slice(-5);
+        var finalNotes=[],finalMidis=[];
+        pair.forEach(function(x){if(finalNotes.indexOf(x.n)===-1){finalNotes.push(x.n);finalMidis.push(x.m);}});
+        steps.push({t:clusterT,dur:maxDur,notes:finalNotes,midis:finalMidis});
+    }
+    return steps;
+}
 
+/* MIDI解析：合并所有非鼓轨道，保留和弦 */
 function parseMidi(ab){
     var data=new DataView(ab),pos=0;
     function str(n){var s='';for(var i=0;i<n;i++)s+=String.fromCharCode(data.getUint8(pos++));return s;}
     if(str(4)!=='MThd')return [];
     var hlen=data.getUint32(pos);pos+=4;data.getUint16(pos);pos+=2;
-    var tracks=data.getUint16(pos);pos+=2,division=data.getUint16(pos);pos+=2;
+    var tracksNum=data.getUint16(pos);pos+=2,division=data.getUint16(pos);pos+=2;
     pos+=Math.max(0,hlen-6);
-    var events=[],tempo=500000;
-    for(var tr=0;tr<tracks;tr++){
+    var merged=[],tempo=500000;
+    for(var tr=0;tr<tracksNum;tr++){
         if(pos+8>data.byteLength)break;
         var tag=str(4),len=data.getUint32(pos);pos+=4,end=pos+len;
         if(tag!=='MTrk'){pos=end;continue;}
-        var tick=0,status=0,last=0,active={};
+        var tick=0,status=0,last=0,active={},trackEvents=[];
         while(pos<end){
             var delta=0,b;do{b=data.getUint8(pos++);delta=(delta<<7)|(b&0x7f);}while(b&0x80);
             tick+=delta;if(pos>=end)break;
@@ -9300,34 +9315,53 @@ function parseMidi(ab){
             var type=status&0xf0,ch=status&0x0f;
             if(type===0x90||type===0x80){
                 var note=data.getUint8(pos++),vel=data.getUint8(pos++);
-                if(type===0x90&&vel>0)active[ch+'_'+note]=tick;
-                else{var key=ch+'_'+note;if(active[key]!==undefined){var st=active[key],dt=Math.max(1,tick-st),sec=(tempo/1e6)/division;var nm=MIDI_TO_NOTE[Math.max(21,Math.min(108,note))];events.push({t:st*sec,dur:dt*sec,note:nm,midi:note});delete active[key];}}
+                if(ch===9)continue;
+                if(type===0x90&&vel>0)active[ch+'_'+note]={tick:tick,vel:vel};
+                else{var key=ch+'_'+note;if(active[key]){var st=active[key].tick,dt=Math.max(1,tick-st);var secPerTick=(tempo/1000000)/division;trackEvents.push({t:st*secPerTick,dur:dt*secPerTick,midi:note});delete active[key];}}
             }else if(type===0xc0||type===0xd0)pos+=1;else pos+=2;
         }
         pos=end;
+        if(trackEvents.length){
+            // 过滤极端低音/无声音，保留中高音与和弦
+            trackEvents.forEach(function(e){
+                if(e.midi>=36&&e.midi<=108&&e.dur>=0.03)merged.push(e);
+            });
+        }
     }
-    events.sort(function(a,b){return a.t-b.t;});return events;
+    if(!merged.length)return [];
+    merged.sort(function(a,b){return a.t-b.t||a.midi-b.midi;});
+    return stepsFromEvents(merged).slice(0,400);
 }
 
-var uploadedSongs=[],isFreeMode=false,currentNotes=[],currentTimeline=null,currentStep=0,score=0,combo=0,celebrated=false,isRecording=false,recordedNotes=[];
-var CUSTOM_KEY='maiyi_piano_custom_notes_v17',customSongs=[];
+var BUILTIN_PRESETS=[
+    {id:'preset_1',name:'预设1：雨爱旋律（可放 preset1.mp3）',url:'preset1.mp3',midiUrl:'preset1.mid',duration:120,
+     notes:makeTimeline('A4 C5 D5 C5 A4 G4 F4 G4 A4 C5 D5 E5 D5 C5 A4 C5 D5 C5 A4 G4 F4 G4 F4 E4 D4 E4 F4 G4 A4 C5 D5 E5 D5 C5 A4 G4 A4 C5 D5 E5 D5 C5 A4 G4 A4 C5 A4 G4 F4 E4 F4 G4 F4 E4 D4 E4 F4 G4 A4',0.36)},
+    {id:'preset_2',name:'预设2：轻柔钢琴（可放 preset2.mp3）',url:'preset2.mp3',midiUrl:'preset2.mid',duration:120,
+     notes:makeTimeline('E4 G4 A4 C5 A4 G4 E4 D4 C4 D4 E4 G4 A4 C5 D5 C5 A4 G4 E4 D4 C4 E4 G4 A4 C5 B4 A4 G4 E4 D4 C4 E4 G4 A4 G4 E4 D4 C4 D4 E4 G4 C5 B4 A4 G4 E4 D4 C4',0.42)},
+    {id:'preset_3',name:'预设3：心动暗恋（可放 preset3.mp3）',url:'preset3.mp3',midiUrl:'preset3.mid',duration:120,
+     notes:makeTimeline('C4 E4 G4 A4 G4 E4 D4 C4 D4 E4 G4 A4 C5 A4 G4 E4 D4 C4 D4 E4 G4 E4 D4 C4 D4 E4 G4 A4 C5 B4 A4 G4 E4 D4 C4 E4 G4 A4 C5 A4 G4 E4 D4 C4',0.4)}
+];
+
+var uploadedSongs=[],isFreeMode=false,currentSteps=[],currentStep=0,score=0,combo=0,celebrated=false,isRecording=false,recordedNotes=[],lastRecIndex=-1,lastRecTime=0;
+var CUSTOM_KEY='maiyi_piano_custom_notes_v19',customSongs=[];
 try{customSongs=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]')||[];}catch(e){customSongs=[];}
 function saveCustom(){try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(customSongs));}catch(e){}}
 
-var autoPlaying=false,autoPaused=false,autoTimer=null,mp3ChunkTimer=null;
+var autoPlaying=false,autoPaused=false,autoTimer=null,mp3ChunkTimer=null,stepHitTimer=null;
+var heldNotes={},stepHitSet={},lastChunkStep=-1;
 
 function clearMp3ChunkTimer(){if(mp3ChunkTimer){clearTimeout(mp3ChunkTimer);mp3ChunkTimer=null;}}
+function clearStepHitTimer(){if(stepHitTimer){clearTimeout(stepHitTimer);stepHitTimer=null;}}
 
 function updateAutoBtnUI(){
     if(!autoPlayBtn)return;
     autoPlayBtn.classList.toggle('auto-on',autoPlaying);
     if(autoPlaying){autoPlayBtn.textContent='⏸ 暂停自动弹奏';}
-    else if(autoPaused&&currentStep>0&&currentStep<currentNotes.length){autoPlayBtn.textContent='▶ 继续自动弹奏';}
+    else if(autoPaused&&currentStep>0&&currentStep<currentSteps.length){autoPlayBtn.textContent='▶ 继续自动弹奏';}
     else{autoPlayBtn.textContent='▶ 自动弹奏';}
 }
 function pauseAutoPlay(){
-    autoPlaying=false;
-    autoPaused=(currentStep>0&&currentStep<currentNotes.length);
+    autoPlaying=false;autoPaused=(currentStep>0&&currentStep<currentSteps.length);
     if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
     clearMp3ChunkTimer();
     if(localAudioEl&&!localAudioEl.paused){try{localAudioEl.pause();}catch(e){}}
@@ -9337,14 +9371,11 @@ function pauseAutoPlay(){
 function stopAutoPlay(silent){
     autoPlaying=false;autoPaused=false;
     if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
-    clearMp3ChunkTimer();
-    updateAutoBtnUI();
+    clearMp3ChunkTimer();updateAutoBtnUI();
     if(!silent&&audioStateEl)audioStateEl.textContent='等待玩家弹奏';
 }
-
 function setLocalBgmUI(on){
-    bgmEnabled=!!on;
-    var b=$('pianoBgmToggleBtn');
+    bgmEnabled=!!on;var b=$('pianoBgmToggleBtn');
     if(b){b.classList.toggle('bgm-off',!bgmEnabled);b.textContent=bgmEnabled?'🎵 试听原曲：开':'🔇 试听原曲：关';}
 }
 
@@ -9372,63 +9403,53 @@ function renderChips(){
 }
 populateSelect('none');renderChips();
 
-function normalizeNote(note){
-    if(!note||note==='-')return null;
-    if(NOTE_MAP[note])return note;
-    var m=/^([A-G])(#|b)?(-?\d)$/.exec(note);if(!m)return null;
-    var base=m[1],acc=m[2]||'',oct=parseInt(m[3],10);
-    var midi=(oct+1)*12+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[base]+(acc==='#'?1:acc==='b'?-1:0);
-    midi=Math.max(21,Math.min(108,midi));
-    return MIDI_TO_NOTE[midi]||'C4';
-}
-
 function analyzeAudioBuffer(audioBuffer,onProgress){
     return new Promise(function(resolve){
         try{
-            var ch0=audioBuffer.getChannelData(0),ch1=audioBuffer.numberOfChannels>1?audioBuffer.getChannelData(1):null;
-            var sr=audioBuffer.sampleRate,targetSr=8000,ratio=Math.max(1,Math.floor(sr/targetSr));
-            var downLen=Math.floor(ch0.length/ratio),down=new Float32Array(downLen);
-            for(var i=0;i<downLen;i++){var idx=i*ratio,v=ch0[idx]+(ch1?ch1[idx]:0);down[i]=v*(ch1?.5:1);}
-            var fs=sr/ratio,hopSec=0.16,winLen=Math.floor(fs*0.12),hop=Math.floor(fs*hopSec);
-            var minLag=Math.floor(fs/1200),maxLag=Math.floor(fs/110);
-            var events=[],lastNote=null,lastTime=-10,maxFrames=Math.min(Math.floor((downLen-winLen)/hop),480);
+            var sr=audioBuffer.sampleRate,ch0=audioBuffer.getChannelData(0),ch1=audioBuffer.numberOfChannels>1?audioBuffer.getChannelData(1):null;
+            var targetSr=16000,ratio=Math.max(1,Math.floor(sr/targetSr)),fs=sr/ratio,downLen=Math.floor(ch0.length/ratio),down=new Float32Array(downLen);
+            for(var i=0;i<downLen;i++){var idx=i*ratio,v=ch0[idx]+(ch1?ch1[idx]:0);down[i]=v*(ch1?0.5:1);}
+            var hopSec=0.10,winSec=0.046,winLen=Math.floor(fs*winSec),hop=Math.floor(fs*hopSec);
+            var minLag=Math.floor(fs/1100),maxLag=Math.floor(fs/125),maxFrames=Math.min(Math.floor((downLen-winLen)/hop),900);
+            var rawPitches=[],prevRms=0;
             for(var f=0;f<maxFrames;f++){
-                if(onProgress&&f%40===0)onProgress(f/maxFrames);
+                if(onProgress&&f%30===0)onProgress(f/maxFrames);
                 var start=f*hop,rms=0;
-                for(var j=0;j<winLen;j+=4){var sv=down[start+j];rms+=sv*sv;}
-                rms=Math.sqrt(rms/(winLen/4));
-                if(rms<0.02)continue;
-                var bestLag=-1,bestVal=0,corr=new Float32Array(maxLag+1);
-                for(var lag=minLag;lag<=maxLag;lag++){
-                    var sum=0,energy=1e-6;
-                    for(var k=0;k<winLen;k+=2){var a=down[start+k],b=down[start+k+lag];sum+=a*b;energy+=a*a;}
-                    var val=sum/energy;corr[lag]=val;
-                    if(val>bestVal){bestVal=val;bestLag=lag;}
-                }
-                if(bestLag<0||bestVal<0.24)continue;
-                var lag2=Math.round(bestLag*2);
-                if(lag2<=maxLag&&corr[lag2]>bestVal*0.92)bestLag=lag2;
-                var lagHalf=Math.round(bestLag*0.5);
-                if(lagHalf>=minLag&&corr[lagHalf]>bestVal*0.96)bestLag=lagHalf;
-                var freq=fs/bestLag;
-                if(freq<110||freq>1180)continue;
-                var midi=Math.round(69+12*Math.log2(freq/440));
-                midi=Math.max(21,Math.min(108,midi));
-                var noteName=MIDI_TO_NOTE[midi],t=(start+winLen/2)/fs;
-                if(noteName===lastNote&&(t-lastTime)<0.3)continue;
-                events.push({t:t,dur:hopSec,midi:midi,note:noteName});
-                lastNote=noteName;lastTime=t;
-                if(events.length>=220)break;
+                for(var j=0;j<winLen;j+=2){var sv=down[start+j];rms+=sv*sv;}
+                rms=Math.sqrt(rms/(winLen/2));
+                if(rms<0.015){prevRms=rms;continue;}
+                var tauMax=Math.min(maxLag,winLen-1);if(tauMax<=minLag)continue;
+                var yin=new Float32Array(tauMax+1);
+                for(var tau=1;tau<=tauMax;tau++){var sum=0,limit=winLen-tau;for(var k=0;k<limit;k+=2){var diff=down[start+k]-down[start+k+tau];sum+=diff*diff;}yin[tau]=sum;}
+                var cmnd=new Float32Array(tauMax+1);cmnd[0]=1;var runningSum=0;
+                for(var tau2=1;tau2<=tauMax;tau2++){runningSum+=yin[tau2];cmnd[tau2]=yin[tau2]*tau2/(runningSum||1e-9);}
+                var bestTau=-1,threshold=0.18;
+                for(var tau3=minLag;tau3<tauMax-1;tau3++){if(cmnd[tau3]<threshold&&cmnd[tau3]<=cmnd[tau3-1]&&cmnd[tau3]<=cmnd[tau3+1]){bestTau=tau3;break;}}
+                if(bestTau===-1){var minVal=1e9;for(var tau4=minLag;tau4<tauMax;tau4++){if(cmnd[tau4]<minVal){minVal=cmnd[tau4];bestTau=tau4;}}if(minVal>0.35){prevRms=rms;continue;}}
+                if(bestTau>minLag&&bestTau<tauMax-1){var s0=cmnd[bestTau-1],s1=cmnd[bestTau],s2=cmnd[bestTau+1],denom=2*(2*s1-s2-s0);if(Math.abs(denom)>1e-9)bestTau=bestTau+(s2-s0)/denom;}
+                var freq=fs/bestTau;if(freq<120||freq>1200){prevRms=rms;continue;}
+                var midi=Math.round(69+12*Math.log2(freq/440));midi=Math.max(21,Math.min(108,midi));
+                var isOnset=(rms>prevRms*1.15)||rawPitches.length===0;
+                if(rawPitches.length>0){var last=rawPitches[rawPitches.length-1],dtSinceLast=(f*hopSec)-last.t;if(midi!==last.midi&&dtSinceLast>=0.10)isOnset=true;}
+                prevRms=rms;if(isOnset)rawPitches.push({t:f*hopSec,midi:midi,rms:rms});
             }
-            resolve(events);
-        }catch(err){resolve([]);}
+            var smoothed=[];
+            for(var m=0;m<rawPitches.length;m++){var prev=m>0?rawPitches[m-1].midi:rawPitches[m].midi,curr=rawPitches[m].midi,next=m<rawPitches.length-1?rawPitches[m+1].midi:curr,arr=[prev,curr,next].sort(function(a,b){return a-b;});smoothed.push({t:rawPitches[m].t,midi:arr[1],rms:rawPitches[m].rms});}
+            var events=[];
+            for(var n=0;n<smoothed.length;n++){
+                var cur=smoothed[n];
+                if(events.length>0){var lastEv=events[events.length-1];if(lastEv.notes[0]===MIDI_TO_NOTE[cur.midi])continue;if(cur.t-lastEv.t<0.12&&Math.abs(cur.midi-lastEv.midis[0])<=1)continue;}
+                var nn=MIDI_TO_NOTE[cur.midi];events.push({t:cur.t,dur:hopSec*1.5,notes:[nn],midis:[cur.midi]});if(events.length>=260)break;
+            }
+            for(var e=0;e<events.length;e++){if(e<events.length-1){var dt=events[e+1].t-events[e].t;events[e].dur=Math.max(0.12,Math.min(1.2,dt));}else events[e].dur=0.4;}
+            resolve(stepsFromEvents(events));
+        }catch(err){console.error('MP3识曲失败:',err);resolve([]);}
     });
 }
 var decodeCtx=null;
 function decodeFileToBuffer(file){
     return file.arrayBuffer().then(function(ab){
-        var AC=window.AudioContext||window.webkitAudioContext;
-        if(!decodeCtx)decodeCtx=new AC();
+        var AC=window.AudioContext||window.webkitAudioContext;if(!decodeCtx)decodeCtx=new AC();
         return new Promise(function(res,rej){var p=decodeCtx.decodeAudioData(ab.slice(0),res,rej);if(p&&typeof p.catch==='function')p.catch(rej);});
     });
 }
@@ -9446,31 +9467,14 @@ function ensureLocalAudio(){
 }
 function pauseLocalAudio(){if(localAudioEl&&!localAudioEl.paused){try{localAudioEl.pause();}catch(e){}}}
 
-/* 手动模式下：弹一个键，原曲响对应的一小段 */
 function triggerMp3Chunk(stepIdx){
     if(!bgmEnabled||!useLocalAudio||!localAudioEl)return;
     clearMp3ChunkTimer();
     var t=0,dur=0.45;
-    if(currentTimeline&&currentTimeline[stepIdx]){
-        t=currentTimeline[stepIdx].t||0;
-        dur=currentTimeline[stepIdx].dur||0.45;
-    }else{
-        t=Math.max(0,stepIdx*0.38);
-        dur=0.4;
-    }
-    try{
-        localAudioEl.currentTime=Math.max(0,t);
-        localAudioEl.volume=.85;
-        var p=safePlay(localAudioEl);
-        if(p&&p.catch)p.catch(function(){});
-    }catch(e){}
+    if(currentSteps[stepIdx]){t=currentSteps[stepIdx].t||0;dur=currentSteps[stepIdx].dur||0.45;}else{t=Math.max(0,stepIdx*0.38);dur=0.4;}
+    try{localAudioEl.currentTime=Math.max(0,t);localAudioEl.volume=.85;var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});}catch(e){}
     var pauseAfter=Math.max(260,Math.min(1100,dur*1000*1.15));
-    mp3ChunkTimer=setTimeout(function(){
-        mp3ChunkTimer=null;
-        if(!autoPlaying&&localAudioEl&&!localAudioEl.paused){
-            try{localAudioEl.pause();}catch(e){}
-        }
-    },pauseAfter);
+    mp3ChunkTimer=setTimeout(function(){mp3ChunkTimer=null;if(!autoPlaying&&localAudioEl&&!localAudioEl.paused){try{localAudioEl.pause();}catch(e){}}},pauseAfter);
 }
 
 var cheerCtx=null,cheerBus=null;
@@ -9484,47 +9488,29 @@ function playCheer(){
     [523.25,659.25,783.99,1046.5].forEach(function(f,i){var tt=start+.1+i*.12,o=c.createOscillator(),gg=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f,tt);gg.gain.setValueAtTime(.0001,tt);gg.gain.exponentialRampToValueAtTime(.2,tt+.018);gg.gain.exponentialRampToValueAtTime(.0008,tt+.45);o.connect(gg);gg.connect(cheerBus);o.start(tt);o.stop(tt+.48);});
 }
 
-/* ===== 特效与暗恋可爱台词 ===== */
+/* 特效：允许同一帧多个键都弹特效（force=true） */
 var fxW=800,fxH=400,fxDpr=Math.min(window.devicePixelRatio||1,2),waves=[],parts=[],loveTexts=[],fxLoop=false,lastFx=0,lastSpawn=0;
 var EMOJIS=['🍪','❤️','💕','💖','🍪','✨'];
 var LOVE_TEXTS=[
-    '前辈……听见我的心跳了吗♡',
-    '心跳漏了一拍！',
-    '暗恋 +1 ♡',
-    '偷偷喜欢你……',
-    '好想一直看着你',
-    '脸颊红红的~',
-    '心动超标啦！',
-    '瓜条都是写给你的',
-    '前辈的手指好温柔♡',
-    '离前辈又近了一步',
-    '这份喜欢藏不住啦',
-    '小鹿乱撞中……',
-    '想和前辈一起弹♡',
-    '耳朵好烫呀……',
-    '被你发现了吗？',
-    '今晚梦里也要见',
-    '超级超级喜欢你！',
-    '心跳声太吵了啦',
-    '只对你一个人心动',
-    '甜度超标 100%',
-    '前辈再看我一眼嘛',
-    '暗恋大成功♡',
-    '想和你砰砰砰到天亮♡',
-    '后辈的喜欢要溢出来啦'
+    '前辈……听见我的心跳了吗♡','心跳漏了一拍！','暗恋 +1 ♡','偷偷喜欢你……','好想一直看着你',
+    '脸颊红红的~','心动超标啦！','瓜条都是写给你的','前辈的手指好温柔♡','离前辈又近了一步',
+    '这份喜欢藏不住啦','小鹿乱撞中……','想和前辈一起弹♡','耳朵好烫呀……','被你发现了吗？',
+    '今晚梦里也要见','超级超级喜欢你！','心跳声太吵了啦','只对你一个人心动','甜度超标 100%',
+    '前辈再看我一眼嘛','暗恋大成功♡','想和你砰砰砰到天亮♡','后辈的喜欢要溢出来啦'
 ];
 function resizeFx(){if(!stageEl||!fxCanvas)return;fxW=stageEl.clientWidth||800;fxH=stageEl.clientHeight||400;fxCanvas.width=Math.floor(fxW*fxDpr);fxCanvas.height=Math.floor(fxH*fxDpr);fxCanvas.style.width=fxW+'px';fxCanvas.style.height=fxH+'px';if(fxCtx)fxCtx.setTransform(fxDpr,0,0,fxDpr,0,0);}
 resizeFx();window.addEventListener('resize',resizeFx);
 function keyPoint(keyEl){if(!stageEl)return{x:fxW/2,y:fxH*.65};var sr=stageEl.getBoundingClientRect(),rot=stageEl.classList.contains('piano-force-landscape');if(!keyEl)return{x:fxW/2,y:fxH*.65};var kr=keyEl.getBoundingClientRect(),sx=kr.left+kr.width/2,sy=kr.top+kr.height*.28;if(rot){var cx=sr.left+sr.width/2,cy=sr.top+sr.height/2;return{x:fxW/2+(sy-cy),y:fxH/2-(sx-cx)};}return{x:sx-sr.left,y:sy-sr.top};}
 function drawWatermelon(ctx,form,size,rot){var r=size*.55;ctx.save();ctx.rotate(rot);if(form==='whole'){var g=ctx.createRadialGradient(-r*.3,-r*.3,r*.15,0,0,r);g.addColorStop(0,'#7be495');g.addColorStop(.65,'#2ed573');g.addColorStop(1,'#1e8449');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();}else if(form==='half'){var w2=r*1.15;ctx.fillStyle='#2ed573';ctx.beginPath();ctx.arc(0,0,w2,0,Math.PI);ctx.closePath();ctx.fill();ctx.fillStyle='#e8f8ee';ctx.beginPath();ctx.arc(0,-1,w2*.88,0,Math.PI);ctx.closePath();ctx.fill();ctx.fillStyle='#ff4757';ctx.beginPath();ctx.arc(0,-1,w2*.78,0,Math.PI);ctx.closePath();ctx.fill();}else{ctx.fillStyle='#2ed573';ctx.beginPath();ctx.moveTo(0,-r*.95);ctx.lineTo(-r*.95,r*.65);ctx.quadraticCurveTo(0,r*1.15,r*.95,r*.65);ctx.closePath();ctx.fill();ctx.fillStyle='#ff4757';ctx.beginPath();ctx.moveTo(0,-r*.78);ctx.lineTo(-r*.76,r*.58);ctx.quadraticCurveTo(0,r*.95,r*.76,r*.58);ctx.closePath();ctx.fill();}ctx.restore();}
-function spawnFx(note,keyEl){
+function spawnFx(note,keyEl,force){
     if(!tab9.classList.contains('active')||!fxCtx)return;
-    var now=performance.now();if(now-lastSpawn<38)return;lastSpawn=now;
+    var now=performance.now();
+    if(!force&&now-lastSpawn<38)return;
+    lastSpawn=now;
     var pt=keyPoint(keyEl);
     for(var w=0;w<2;w++)waves.push({x:pt.x,y:pt.y-w*5,r:8+w*4,speed:52,vy:-24,life:.5+w*.12,age:0,color:'#ff8fab'});
     for(var i=0;i<2;i++)parts.push({
-        kind:'emoji',
-        x:pt.x+(Math.random()-.5)*28,y:pt.y-2,
+        kind:'emoji',x:pt.x+(Math.random()-.5)*28,y:pt.y-2,
         vx:(Math.random()-.5)*130,vy:-(95+Math.random()*55),gravity:125,
         size:14+Math.random()*8,rot:(Math.random()-.5)*.6,vrot:(Math.random()-.5)*4,
         scale:.1,alpha:1,age:0,life:.75+Math.random()*.25,
@@ -9538,15 +9524,8 @@ function spawnFx(note,keyEl){
         size:20,rot:(Math.random()-.5)*.5,vrot:(Math.random()-.5)*3.6,
         scale:.1,alpha:1,age:0,life:.85
     });
-    if(Math.random()<0.62&&loveTexts.length<5){
-        loveTexts.push({
-            x:pt.x+(Math.random()-.5)*44,
-            y:pt.y-80-Math.random()*14,
-            vy:-28,
-            life:1.2,
-            age:0,
-            text:LOVE_TEXTS[Math.floor(Math.random()*LOVE_TEXTS.length)]
-        });
+    if(Math.random()<0.38&&loveTexts.length<5){
+        loveTexts.push({x:pt.x+(Math.random()-.5)*44,y:pt.y-80-Math.random()*14,vy:-28,life:1.2,age:0,text:LOVE_TEXTS[Math.floor(Math.random()*LOVE_TEXTS.length)]});
     }
     if(!fxLoop){fxLoop=true;lastFx=performance.now();requestAnimationFrame(fxTick);}
 }
@@ -9554,251 +9533,227 @@ function fxTick(now){
     if(!tab9.classList.contains('active')||(!waves.length&&!parts.length&&!loveTexts.length)){waves=[];parts=[];loveTexts=[];fxLoop=false;if(fxCtx)fxCtx.clearRect(0,0,fxW,fxH);return;}
     var dt=Math.min(.05,(now-lastFx)/1000);lastFx=now;fxCtx.clearRect(0,0,fxW,fxH);
     fxCtx.save();
-    for(var i=waves.length-1;i>=0;i--){
-        var wv=waves[i];wv.age+=dt;if(wv.age>=wv.life){waves.splice(i,1);continue;}
-        var pr=wv.age/wv.life;wv.r+=wv.speed*dt;wv.y+=wv.vy*dt;
-        fxCtx.globalAlpha=(1-pr)*.72;fxCtx.strokeStyle=wv.color;fxCtx.lineWidth=2.5;
-        fxCtx.beginPath();fxCtx.arc(wv.x,wv.y,wv.r,Math.PI*1.1,Math.PI*1.9);fxCtx.stroke();
-    }
+    for(var i=waves.length-1;i>=0;i--){var wv=waves[i];wv.age+=dt;if(wv.age>=wv.life){waves.splice(i,1);continue;}var pr=wv.age/wv.life;wv.r+=wv.speed*dt;wv.y+=wv.vy*dt;fxCtx.globalAlpha=(1-pr)*.72;fxCtx.strokeStyle=wv.color;fxCtx.lineWidth=2.5;fxCtx.beginPath();fxCtx.arc(wv.x,wv.y,wv.r,Math.PI*1.1,Math.PI*1.9);fxCtx.stroke();}
     fxCtx.restore();
     fxCtx.save();fxCtx.textAlign='center';fxCtx.textBaseline='middle';
-    for(var j=parts.length-1;j>=0;j--){
-        var p=parts[j];p.age+=dt;if(p.age>=p.life){parts.splice(j,1);continue;}
-        var t=p.age/p.life;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;p.rot+=p.vrot*dt;
-        p.scale=t<.18?(t/.18)*1.1:Math.max(.25,1.1-(t-.18)*.38);
-        p.alpha=t>.65?Math.max(0,(1-t)/.35):1;
-        fxCtx.save();fxCtx.translate(p.x,p.y);fxCtx.globalAlpha=p.alpha;
-        if(p.kind==='watermelon'){fxCtx.scale(p.scale,p.scale);drawWatermelon(fxCtx,p.form,p.size,p.rot);}
-        else{fxCtx.rotate(p.rot);fxCtx.scale(p.scale,p.scale);fxCtx.font=p.size+'px "Segoe UI Emoji","Apple Color Emoji","Microsoft YaHei",sans-serif';fxCtx.fillText(p.char,0,0);}
-        fxCtx.restore();
-    }
+    for(var j=parts.length-1;j>=0;j--){var p=parts[j];p.age+=dt;if(p.age>=p.life){parts.splice(j,1);continue;}var t=p.age/p.life;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;p.rot+=p.vrot*dt;p.scale=t<.18?(t/.18)*1.1:Math.max(.25,1.1-(t-.18)*.38);p.alpha=t>.65?Math.max(0,(1-t)/.35):1;fxCtx.save();fxCtx.translate(p.x,p.y);fxCtx.globalAlpha=p.alpha;if(p.kind==='watermelon'){fxCtx.scale(p.scale,p.scale);drawWatermelon(fxCtx,p.form,p.size,p.rot);}else{fxCtx.rotate(p.rot);fxCtx.scale(p.scale,p.scale);fxCtx.font=p.size+'px "Segoe UI Emoji","Apple Color Emoji","Microsoft YaHei",sans-serif';fxCtx.fillText(p.char,0,0);}fxCtx.restore();}
     fxCtx.restore();
     fxCtx.save();fxCtx.textAlign='center';fxCtx.textBaseline='middle';fxCtx.font='bold 12px "Microsoft YaHei",sans-serif';
-    for(var k=loveTexts.length-1;k>=0;k--){
-        var lt=loveTexts[k];lt.age+=dt;if(lt.age>=lt.life){loveTexts.splice(k,1);continue;}
-        var tt=lt.age/lt.life;lt.y+=lt.vy*dt;
-        var alpha=tt<.15?(tt/.15):(tt>.75?Math.max(0,(1-tt)/.25):1);
-        var tw=fxCtx.measureText(lt.text).width+14,th=20;
-        fxCtx.globalAlpha=alpha*.96;
-        fxCtx.fillStyle='rgba(255,255,255,0.95)';fxCtx.strokeStyle='rgba(255,122,162,0.88)';fxCtx.lineWidth=1.2;
-        var rx=lt.x-tw/2,ry=lt.y-th/2,rr=10;
-        fxCtx.beginPath();
-        fxCtx.moveTo(rx+rr,ry);fxCtx.lineTo(rx+tw-rr,ry);fxCtx.quadraticCurveTo(rx+tw,ry,rx+tw,ry+rr);
-        fxCtx.lineTo(rx+tw,ry+th-rr);fxCtx.quadraticCurveTo(rx+tw,ry+th,rx+tw-rr,ry+th);
-        fxCtx.lineTo(rx+rr,ry+th);fxCtx.quadraticCurveTo(rx,ry+th,rx,ry+th-rr);
-        fxCtx.lineTo(rx,ry+rr);fxCtx.quadraticCurveTo(rx,ry,rx+rr,ry);
-        fxCtx.closePath();fxCtx.fill();fxCtx.stroke();
-        fxCtx.fillStyle='#d63a75';fxCtx.fillText(lt.text,lt.x,lt.y+0.5);
-    }
-    fxCtx.restore();
-    requestAnimationFrame(fxTick);
+    for(var k=loveTexts.length-1;k>=0;k--){var lt=loveTexts[k];lt.age+=dt;if(lt.age>=lt.life){loveTexts.splice(k,1);continue;}var tt=lt.age/lt.life;lt.y+=lt.vy*dt;var alpha=tt<.15?(tt/.15):(tt>.75?Math.max(0,(1-tt)/.25):1);var tw=fxCtx.measureText(lt.text).width+14,th=20;fxCtx.globalAlpha=alpha*.96;fxCtx.fillStyle='rgba(255,255,255,0.95)';fxCtx.strokeStyle='rgba(255,122,162,0.88)';fxCtx.lineWidth=1.2;var rx=lt.x-tw/2,ry=lt.y-th/2,rr=10;fxCtx.beginPath();fxCtx.moveTo(rx+rr,ry);fxCtx.lineTo(rx+tw-rr,ry);fxCtx.quadraticCurveTo(rx+tw,ry,rx+tw,ry+rr);fxCtx.lineTo(rx+tw,ry+th-rr);fxCtx.quadraticCurveTo(rx+tw,ry+th,rx+tw-rr,ry+th);fxCtx.lineTo(rx+rr,ry+th);fxCtx.quadraticCurveTo(rx,ry+th,rx,ry+th-rr);fxCtx.lineTo(rx,ry+rr);fxCtx.quadraticCurveTo(rx,ry,rx+rr,ry);fxCtx.closePath();fxCtx.fill();fxCtx.stroke();fxCtx.fillStyle='#d63a75';fxCtx.fillText(lt.text,lt.x,lt.y+0.5);}
+    fxCtx.restore();requestAnimationFrame(fxTick);
 }
 
 function scrollKeyboardToNote(noteName,instant){
-    var el=keyDomMap[noteName];
-    if(!el||!kbScroll||!tab9.classList.contains('active'))return;
+    var el=keyDomMap[noteName];if(!el||!kbScroll||!tab9.classList.contains('active'))return;
     var sr=kbScroll.getBoundingClientRect(),er=el.getBoundingClientRect(),delta=0;
-    if(stageEl.classList.contains('piano-force-landscape')){
-        var cur=(er.top+er.height/2)-sr.top;delta=cur-kbScroll.clientHeight/2;
-    }else{
-        var cur2=(er.left+er.width/2)-sr.left;delta=cur2-kbScroll.clientWidth/2;
-    }
-    if(Math.abs(delta)<8)return;
-    var targetLeft=kbScroll.scrollLeft+delta;
-    try{kbScroll.scrollTo({left:Math.max(0,targetLeft),behavior:instant?'auto':'smooth'});}
-    catch(e){kbScroll.scrollLeft=Math.max(0,targetLeft);}
+    if(stageEl.classList.contains('piano-force-landscape')){var cur=(er.top+er.height/2)-sr.top;delta=cur-kbScroll.clientHeight/2;}
+    else{var cur2=(er.left+er.width/2)-sr.left;delta=cur2-kbScroll.clientWidth/2;}
+    if(Math.abs(delta)<8)return;var targetLeft=kbScroll.scrollLeft+delta;
+    try{kbScroll.scrollTo({left:Math.max(0,targetLeft),behavior:instant?'auto':'smooth'});}catch(e){kbScroll.scrollLeft=Math.max(0,targetLeft);}
 }
 
 function clearTarget(){Object.keys(keyDomMap).forEach(function(n){var el=keyDomMap[n];el.classList.remove('target-key');el.removeAttribute('data-hint');});}
-function updateRemaining(){if(!remainTextEl)return;if(isFreeMode){remainTextEl.textContent='自由弹奏 ✨';remainTextEl.classList.remove('done');return;}var total=currentNotes.length,remain=Math.max(0,total-currentStep);remainTextEl.textContent=(remain===0&&total>0)?'剩余：0 个 🎉':'剩余：'+remain+' 个';remainTextEl.classList.toggle('done',remain===0&&total>0);}
+function updateRemaining(){if(!remainTextEl)return;if(isFreeMode){remainTextEl.textContent='自由弹奏 ✨';remainTextEl.classList.remove('done');return;}var total=currentSteps.length,remain=Math.max(0,total-currentStep);remainTextEl.textContent=(remain===0&&total>0)?'剩余：0 个 🎉':'剩余：'+remain+' 个';remainTextEl.classList.toggle('done',remain===0&&total>0);}
 function scrollScore(){var chips=trackEl.querySelectorAll('.piano-note-chip');if(!chips.length)return;var target=chips[Math.min(currentStep,chips.length-1)];if(!target)return;var vw=viewportEl.clientWidth||300,cl=target.offsetLeft,cw=target.offsetWidth||42;trackEl.style.transform='translateX('+(vw/2-cl-cw/2)+'px)';}
 
-var lastHighlightedNote=null;
-function highlightCurrent(){
-    clearTarget();updateRemaining();
-    if(isFreeMode){hintTextEl.innerHTML='自由弹奏中 <span>随意左右滑动弹奏</span>';progressTextEl.textContent='已弹：'+score;scoreTextEl.textContent='得分：'+score;return;}
-    var chips=trackEl.querySelectorAll('.piano-note-chip');
-    chips.forEach(function(c,i){c.classList.toggle('passed',i<currentStep);c.classList.toggle('current',i===currentStep);});
-    if(currentStep>=currentNotes.length&&currentNotes.length>0){
-        hintTextEl.innerHTML='💖 演奏完成！前辈的心跳被你拨动了~';
-        progressTextEl.textContent='进度：'+currentNotes.length+' / '+currentNotes.length;
-        updateRemaining();
-        if(!celebrated){celebrated=true;clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);playCheer();}
-        updateAutoBtnUI();
-        return;
-    }
-    var noteName=currentNotes[currentStep],info=NOTE_MAP[noteName];
-    if(info){
-        var keyHint='';
-        var whiteOffsets=[0,2,4,5,7,9,11,12,14,16],whiteLetters=['A','S','D','F','G','H','J','K','L',';'];
-        var blackOffsets=[1,3,6,8,10,13,15],blackLetters=['W','E','T','Y','U','O','P'];
-        for(var wi=0;wi<whiteOffsets.length;wi++){if(kbBaseMidi+whiteOffsets[wi]===info.midi){keyHint=whiteLetters[wi];break;}}
-        if(!keyHint){for(var bi=0;bi<blackOffsets.length;bi++){if(kbBaseMidi+blackOffsets[bi]===info.midi){keyHint=blackLetters[bi];break;}}}
-        var displayKey=keyHint||info.note;
-        hintTextEl.innerHTML='请按：<span>'+displayKey+'</span> （'+noteName+'）';
-        if(keyDomMap[noteName]){
-            var el=keyDomMap[noteName];
-            el.classList.add('target-key');
-            el.setAttribute('data-hint','按 '+displayKey);
-            if(noteName!==lastHighlightedNote){
-                lastHighlightedNote=noteName;
-                scrollKeyboardToNote(noteName,false);
-                setTimeout(function(){scrollKeyboardToNote(noteName,false);},80);
-                setTimeout(function(){scrollKeyboardToNote(noteName,false);},240);
-            }
-        }
-    }
-    progressTextEl.textContent='进度：'+currentStep+' / '+currentNotes.length;
-    scoreTextEl.textContent='得分：'+score+(combo>1?'（连击 '+combo+'）':'');
-    scrollScore();
-    updateAutoBtnUI();
+function getKeyHintForNote(note){
+    var info=NOTE_MAP[note];if(!info)return note;
+    var whiteOffsets=[0,2,4,5,7,9,11,12,14,16],whiteLetters=['A','S','D','F','G','H','J','K','L',';'];
+    var blackOffsets=[1,3,6,8,10,13,15],blackLetters=['W','E','T','Y','U','O','P'];
+    for(var wi=0;wi<whiteOffsets.length;wi++){if(kbBaseMidi+whiteOffsets[wi]===info.midi)return whiteLetters[wi];}
+    for(var bi=0;bi<blackOffsets.length;bi++){if(kbBaseMidi+blackOffsets[bi]===info.midi)return blackLetters[bi];}
+    return note;
 }
 
-function syncMp3ToStep(){
-    if(!useLocalAudio||!localAudioEl)return;
-    if(currentTimeline&&currentTimeline[currentStep]){
-        try{localAudioEl.currentTime=Math.max(0,currentTimeline[currentStep].t);}catch(e){}
+/* 自动弹奏时：给单音旋律配三和弦和声（同时按下多个键） */
+var PC_CHORD={0:[0,4,7],2:[2,5,9],4:[4,7,11],5:[5,9,0],7:[7,11,2],9:[9,0,4],11:[11,2,5]};
+function getAutoHarmony(midi){
+    var pc=midi%12,oct=Math.floor(midi/12);
+    var deg=PC_CHORD[pc]||[pc,(pc+4)%12,(pc+7)%12];
+    var out=[midi];
+    deg.forEach(function(d){
+        // 找到靠近当前旋律下方的伴奏音
+        var noteMidi=(oct)*12+d;
+        if(noteMidi>=midi)noteMidi-=12;
+        if(noteMidi>=21&&noteMidi<=108)out.push(noteMidi);
+    });
+    // 添加低八度根音
+    if(midi-12>=21)out.push(midi-12);
+    out=[...new Set(out)].sort(function(a,b){return a-b;});
+    return out.slice(-4);
+}
+
+var lastHighlightedKey='';
+function highlightCurrent(){
+    clearTarget();updateRemaining();
+    if(isFreeMode){hintTextEl.innerHTML='自由弹奏中 <span>可同时按多个键</span>';progressTextEl.textContent='已弹：'+score;scoreTextEl.textContent='得分：'+score;return;}
+    var chips=trackEl.querySelectorAll('.piano-note-chip');
+    chips.forEach(function(c,i){c.classList.toggle('passed',i<currentStep);c.classList.toggle('current',i===currentStep);});
+    if(currentStep>=currentSteps.length&&currentSteps.length>0){
+        hintTextEl.innerHTML='💖 演奏完成！前辈的心跳被你拨动了~';
+        progressTextEl.textContent='进度：'+currentSteps.length+' / '+currentSteps.length;
+        updateRemaining();
+        if(!celebrated){celebrated=true;clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);playCheer();}
+        updateAutoBtnUI();return;
+    }
+    var st=currentSteps[currentStep];
+    if(st&&st.notes&&st.notes.length){
+        var hints=st.notes.map(getKeyHintForNote);
+        var hintStr=hints.join(' + '),noteStr=st.notes.join(' + ');
+        hintTextEl.innerHTML='请按：<span>'+hintStr+'</span> （'+noteStr+'）'+(st.notes.length>1?' <small style="color:#a85c7a;">同时按</small>':'');
+        st.notes.forEach(function(n){var el=keyDomMap[n];if(el){el.classList.add('target-key');el.setAttribute('data-hint','按 '+getKeyHintForNote(n));}});
+        var firstNote=st.notes[0];
+        if(firstNote&&firstNote!==lastHighlightedKey){
+            lastHighlightedKey=firstNote;
+            scrollKeyboardToNote(firstNote,false);
+            setTimeout(function(){scrollKeyboardToNote(firstNote,false);},80);
+            setTimeout(function(){scrollKeyboardToNote(firstNote,false);},240);
+        }
+    }
+    progressTextEl.textContent='进度：'+currentStep+' / '+currentSteps.length;
+    scoreTextEl.textContent='得分：'+score+(combo>1?'（连击 '+combo+'）':'');
+    scrollScore();updateAutoBtnUI();
+}
+
+function syncMp3ToStep(){if(!useLocalAudio||!localAudioEl)return;if(currentSteps[currentStep]){try{localAudioEl.currentTime=Math.max(0,currentSteps[currentStep].t);}catch(e){}}}
+
+function playStepSoundAndFx(st,isAuto){
+    if(!st||!st.notes||!st.notes.length)return;
+    var playMidis=[];
+    if(isAuto){
+        // 自动弹奏：单音也自动生成和弦伴奏同时按下
+        if(st.notes.length===1){
+            var baseMidi=NOTE_MAP[st.notes[0]].midi;
+            playMidis=getAutoHarmony(baseMidi);
+        }else{
+            st.midis.slice().forEach(function(m){playMidis.push(m);});
+        }
+    }else{
+        st.notes.forEach(function(n){if(NOTE_MAP[n])playMidis.push(NOTE_MAP[n].midi);});
+    }
+    playMidis=[...new Set(playMidis)].sort(function(a,b){return a-b;});
+    playMidis.forEach(function(midi){
+        var n=MIDI_TO_NOTE[midi];if(!n)return;
+        var info=NOTE_MAP[n];if(!info)return;
+        playToneFreq(info.freq);
+        var el=keyDomMap[n];
+        spawnFx(n,el,true); // 强制每个和弦音都出特效
+        if(el){el.classList.add('pressed');setTimeout(function(){el.classList.remove('pressed');},160);}
+    });
+}
+
+function advanceStep(isAuto){
+    var st=currentSteps[currentStep];if(!st)return;
+    currentStep++;combo++;score+=st.notes.length*10+Math.min(combo,10)*2;
+    stepHitSet={};clearStepHitTimer();highlightCurrent();
+    if(currentStep>=currentSteps.length&&!celebrated){
+        celebrated=true;clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);playCheer();
     }
 }
+
 function scheduleNextAuto(delay){
     if(!autoPlaying)return;
     autoTimer=setTimeout(function(){
         if(!autoPlaying)return;
-        if(currentStep>=currentNotes.length){pauseAutoPlay();highlightCurrent();return;}
-        var note=currentNotes[currentStep];
-        handlePress(note,keyDomMap[note],true);
-        if(currentStep>=currentNotes.length){pauseAutoPlay();pauseLocalAudio();setLocalBgmUI(false);if(audioStateEl)audioStateEl.textContent='自动弹奏完成';return;}
+        if(currentStep>=currentSteps.length){pauseAutoPlay();highlightCurrent();return;}
+        var st=currentSteps[currentStep];
+        playStepSoundAndFx(st,true);
+        advanceStep(true);
+        if(currentStep>=currentSteps.length){pauseAutoPlay();pauseLocalAudio();setLocalBgmUI(false);if(audioStateEl)audioStateEl.textContent='自动弹奏完成';return;}
         var d=340;
-        if(currentTimeline&&currentTimeline[currentStep-1]&&currentTimeline[currentStep]){
-            var dt=(currentTimeline[currentStep].t-currentTimeline[currentStep-1].t)*1000;
-            if(dt>150&&dt<900)d=dt;
-        }
+        if(st&&st.dur)d=Math.max(150,Math.min(900,st.dur*1000));
+        if(currentSteps[currentStep]&&st&&currentSteps[currentStep].t>st.t){var dt=(currentSteps[currentStep].t-st.t)*1000;if(dt>120&&dt<900)d=dt;}
         scheduleNextAuto(d);
     },delay);
 }
+
 function startOrResumeAutoPlay(reset){
-    if(!currentNotes.length){alert('请先选择曲谱');return;}
-    if(reset||celebrated||currentStep>=currentNotes.length){
-        currentStep=0;score=0;combo=0;celebrated=false;lastHighlightedNote=null;
+    if(!currentSteps.length){alert('请先选择曲谱');return;}
+    if(reset||celebrated||currentStep>=currentSteps.length){
+        currentStep=0;score=0;combo=0;celebrated=false;lastHighlightedKey='';stepHitSet={};
         trackEl.querySelectorAll('.piano-note-chip').forEach(function(c){c.classList.remove('passed','current');});
         highlightCurrent();
     }
-    clearMp3ChunkTimer();
-    autoPlaying=true;autoPaused=false;
-    updateAutoBtnUI();
-
+    clearMp3ChunkTimer();autoPlaying=true;autoPaused=false;updateAutoBtnUI();
     if(bgmEnabled&&useLocalAudio&&localAudioEl){
         if(autoAudioModeEl)autoAudioModeEl.value='withMp3';
-        syncMp3ToStep();
-        localAudioEl.volume=.85;
+        syncMp3ToStep();localAudioEl.volume=.85;
         var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});
         if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';
     }else{
         pauseLocalAudio();
         if(autoAudioModeEl&&autoAudioModeEl.value==='withMp3'&&useLocalAudio&&localAudioEl){
-            setLocalBgmUI(true);
-            syncMp3ToStep();localAudioEl.volume=.85;
+            setLocalBgmUI(true);syncMp3ToStep();localAudioEl.volume=.85;
             var p2=safePlay(localAudioEl);if(p2&&p2.catch)p2.catch(function(){});
             if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';
-        }else{
-            if(audioStateEl)audioStateEl.textContent='纯钢琴自动弹奏中...';
-        }
+        }else{if(audioStateEl)audioStateEl.textContent='纯钢琴自动和弦弹奏中...';}
     }
     scheduleNextAuto(200);
 }
 
+function parseCustomSteps(arr){var steps=[],t=0;arr.forEach(function(tok){var parts=String(tok).split('+').map(normalizeNote).filter(Boolean);if(parts.length)steps.push({t:t,dur:0.4,notes:parts,midis:parts.map(function(n){return NOTE_MAP[n].midi;})});t+=0.4;});return steps;}
+
 function loadSongByValue(val){
-    stopAutoPlay(true);
-    currentStep=0;score=0;combo=0;celebrated=false;lastHighlightedNote=null;
-    trackEl.innerHTML='';trackEl.style.transform='translateX(0px)';
-    currentTimeline=null;clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);
+    stopAutoPlay(true);currentStep=0;score=0;combo=0;celebrated=false;lastHighlightedKey='';stepHitSet={};heldNotes={};lastChunkStep=-1;
+    trackEl.innerHTML='';trackEl.style.transform='translateX(0px)';currentSteps=[];clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);
     if(localAudioEl){try{localAudioEl.currentTime=0;}catch(e){}}
-
-    if(val==='none'){
-        isFreeMode=false;currentNotes=[];
-        hintTextEl.innerHTML='请选择曲目或点「📂 导入MP3并识曲」';
-        progressTextEl.textContent='进度：0 / 0';scoreTextEl.textContent='得分：0';updateRemaining();
-        if(audioStateEl)audioStateEl.textContent='等待选择或导入';
-        setTimeout(function(){scrollKeyboardToNote('C4',true);},120);return;
-    }
-    if(val==='free'){
-        isFreeMode=true;currentNotes=[];
-        hintTextEl.innerHTML='自由弹奏中 <span>随意左右滑动弹奏</span>';
-        progressTextEl.textContent='自由模式';scoreTextEl.textContent='得分：0';
-        updateRemaining();if(audioStateEl)audioStateEl.textContent='自由弹奏';return;
-    }
+    if(val==='none'){isFreeMode=false;currentSteps=[];hintTextEl.innerHTML='请选择曲目或点「📂 导入MP3并识曲」';progressTextEl.textContent='进度：0 / 0';scoreTextEl.textContent='得分：0';updateRemaining();if(audioStateEl)audioStateEl.textContent='等待选择或导入';setTimeout(function(){scrollKeyboardToNote('C4',true);},120);return;}
+    if(val==='free'){isFreeMode=true;currentSteps=[];hintTextEl.innerHTML='自由弹奏中 <span>可同时按多个键</span>';progressTextEl.textContent='自由模式';scoreTextEl.textContent='得分：0';updateRemaining();if(audioStateEl)audioStateEl.textContent='自由弹奏';return;}
     isFreeMode=false;
-
-    if(val.indexOf('custom_')===0){
-        var cid=val.slice(7),cs=customSongs.find(function(c){return c.id===cid;});
-        currentNotes=cs?cs.notes.map(normalizeNote).filter(Boolean):['C4','D4','E4'];
-        if(audioStateEl)audioStateEl.textContent='等待玩家弹奏';
-    }else if(val.indexOf('song_')===0){
+    if(val.indexOf('custom_')===0){var cid=val.slice(7),cs=customSongs.find(function(c){return c.id===cid;});currentSteps=cs?parseCustomSteps(cs.notes||[]):parseCustomSteps(['C4','D4','E4']);if(audioStateEl)audioStateEl.textContent='等待玩家弹奏';}
+    else if(val.indexOf('song_')===0){
         var idx=parseInt(val.slice(5),10),s=uploadedSongs[idx];
         if(s){
-            var mode=modeEl?modeEl.value:'short';
-            var notes=(s.notes||[]).slice();
-            if(mode==='short')notes=notes.filter(function(e){return e.t<=60;}).slice(0,90);
-            else notes=notes.slice(0,220);
-            if(!notes.length)notes=(s.notes||[]).slice(0,40);
-            currentTimeline=notes;currentNotes=notes.map(function(e){return e.note;});
-            if(s.blob){
-                if(localAudioUrl){try{URL.revokeObjectURL(localAudioUrl);}catch(e){}}
-                localAudioUrl=URL.createObjectURL(s.blob);
-                var el=ensureLocalAudio();el.src=localAudioUrl;el.volume=.85;try{el.load();}catch(e){}
-                useLocalAudio=true;
-            }else if(s.url){
-                if(localAudioUrl){try{URL.revokeObjectURL(localAudioUrl);}catch(e){}}
-                var el2=ensureLocalAudio();el2.src=s.url;el2.volume=.85;try{el2.load();}catch(e){}
-                useLocalAudio=true;
-            }else useLocalAudio=false;
+            var mode=modeEl?modeEl.value:'short';var steps=(s.notes||[]).slice();
+            if(mode==='short')steps=steps.filter(function(e){return e.t<=60;}).slice(0,90);else steps=steps.slice(0,220);
+            if(!steps.length)steps=(s.notes||[]).slice(0,40);
+            currentSteps=steps;
+            if(s.blob){if(localAudioUrl){try{URL.revokeObjectURL(localAudioUrl);}catch(e){}}localAudioUrl=URL.createObjectURL(s.blob);var el=ensureLocalAudio();el.src=localAudioUrl;el.volume=.85;try{el.load();}catch(e){}useLocalAudio=true;}
+            else if(s.url){if(localAudioUrl){try{URL.revokeObjectURL(localAudioUrl);}catch(e){}}var el2=ensureLocalAudio();el2.src=s.url;el2.volume=.85;try{el2.load();}catch(e){}useLocalAudio=true;}
+            else useLocalAudio=false;
             if(audioStateEl)audioStateEl.textContent='等待玩家弹奏';
         }
     }
-
-    currentNotes.forEach(function(note){
+    currentSteps.forEach(function(st){
         var chip=document.createElement('div');chip.className='piano-note-chip';
-        chip.innerHTML='<span class="chip-key">'+note+'</span><span class="chip-note">'+note+'</span>';
+        var label=st.notes.map(getKeyHintForNote).join('+');if(label.length>9)label=label.slice(0,8)+'…';
+        chip.innerHTML='<span class="chip-key">'+label+'</span><span class="chip-note">'+st.notes.length+'音</span>';
         trackEl.appendChild(chip);
     });
     updateAutoBtnUI();
-    requestAnimationFrame(function(){
-        highlightCurrent();
-        setTimeout(function(){if(currentNotes[0])scrollKeyboardToNote(currentNotes[0],true);},150);
-    });
+    requestAnimationFrame(function(){highlightCurrent();setTimeout(function(){if(currentSteps[0])scrollKeyboardToNote(currentSteps[0].notes[0],true);},150);});
 }
 
-function handlePress(note,keyEl,isAuto){
+function recordNoteIfNeeded(note){
+    if(!isRecording)return;var now=Date.now();
+    if(recordedNotes.length>0&&lastRecIndex>=0&&now-lastRecTime<90){var cur=recordedNotes[lastRecIndex],parts=cur.split('+');if(parts.indexOf(note)===-1)recordedNotes[lastRecIndex]=cur+'+'+note;}
+    else{recordedNotes.push(note);lastRecIndex=recordedNotes.length-1;}
+    lastRecTime=now;if(customNotesInput)customNotesInput.value=recordedNotes.join(' ');
+}
+
+function handleUserPress(note,keyEl){
     var info=NOTE_MAP[note];if(!info)return;
-    if(!isAuto&&autoPlaying){pauseAutoPlay();}
-    getPianoCtx();
-    playToneFreq(info.freq);
-    spawnFx(note,keyEl);
-    if(keyEl){keyEl.classList.add('pressed');setTimeout(function(){keyEl.classList.remove('pressed');},130);}
-    if(isRecording&&!isAuto){recordedNotes.push(note);if(customNotesInput)customNotesInput.value=recordedNotes.join(' ');}
-    if(isFreeMode){
-        score++;scoreTextEl.textContent='得分：'+score;progressTextEl.textContent='已弹：'+score;
-        if(!isAuto&&bgmEnabled&&useLocalAudio&&localAudioEl){triggerMp3Chunk(0);}
-        return;
-    }
-    /* 手动按键：歌响对应的一小段 */
-    if(!isAuto&&bgmEnabled&&useLocalAudio&&localAudioEl&&!autoPlaying){
-        triggerMp3Chunk(currentStep);
-    }
-    if(currentStep<currentNotes.length&&note===currentNotes[currentStep]){
-        currentStep++;combo++;score+=10+Math.min(combo,10)*2;highlightCurrent();
-    }else if(currentStep<currentNotes.length){combo=0;scoreTextEl.textContent='得分：'+score;}
+    if(autoPlaying)pauseAutoPlay();
+    getPianoCtx();playToneFreq(info.freq);spawnFx(note,keyEl,true);
+    if(keyEl){keyEl.classList.add('pressed');setTimeout(function(){keyEl.classList.remove('pressed');},140);}
+    recordNoteIfNeeded(note);heldNotes[note]=true;
+    if(isFreeMode){score++;scoreTextEl.textContent='得分：'+score;progressTextEl.textContent='已弹：'+score;if(bgmEnabled&&useLocalAudio&&localAudioEl)triggerMp3Chunk(0);return;}
+    var st=currentSteps[currentStep];if(!st)return;
+    if(st.notes.indexOf(note)!==-1){
+        if(bgmEnabled&&useLocalAudio&&localAudioEl&&!autoPlaying&&lastChunkStep!==currentStep){triggerMp3Chunk(currentStep);lastChunkStep=currentStep;}
+        stepHitSet[note]=true;
+        var done=st.notes.every(function(n){return stepHitSet[n]||heldNotes[n];});
+        if(done){advanceStep(false);}
+        else{clearStepHitTimer();stepHitTimer=setTimeout(function(){stepHitSet={};},1600);}
+    }else{combo=0;scoreTextEl.textContent='得分：'+score;}
 }
 
-function bindKeyArea(layer){
-    layer.addEventListener('pointerdown',function(e){
-        var t=e.target;if(!t||!t.closest)return;
-        var keyEl=t.closest('.piano-key');if(!keyEl)return;
-        e.preventDefault();var note=keyEl.getAttribute('data-note');if(note)handlePress(note,keyEl,false);
-    },{passive:false});
-}
+function bindKeyArea(layer){layer.addEventListener('pointerdown',function(e){var t=e.target;if(!t||!t.closest)return;var keyEl=t.closest('.piano-key');if(!keyEl)return;e.preventDefault();var note=keyEl.getAttribute('data-note');if(note)handleUserPress(note,keyEl);},{passive:false});}
 bindKeyArea(whiteRow);bindKeyArea(blackLayer);
+window.addEventListener('pointerup',function(e){var t=e.target;if(t&&t.closest){var keyEl=t.closest('.piano-key');if(keyEl){var n=keyEl.getAttribute('data-note');if(n)delete heldNotes[n];}}},true);
+window.addEventListener('pointercancel',function(){heldNotes={};},true);
 
+var keyDownNotes={};
 window.addEventListener('keydown',function(e){
     if(!tab9.classList.contains('active'))return;
     if(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
@@ -9807,8 +9762,9 @@ window.addEventListener('keydown',function(e){
     if(k==='x'){kbBaseMidi=Math.min(72,kbBaseMidi+12);updateKbLabels();return;}
     if(e.repeat)return;
     var map={'a':0,'w':1,'s':2,'e':3,'d':4,'f':5,'t':6,'g':7,'y':8,'h':9,'u':10,'j':11,'k':12,'o':13,'l':14,'p':15,';':16,"'":17};
-    if(map[k]!==undefined){var midi=kbBaseMidi+map[k];if(midi<21||midi>108)return;var note=MIDI_TO_NOTE[midi];e.preventDefault();handlePress(note,keyDomMap[note],false);}
+    if(map[k]!==undefined){var midi=kbBaseMidi+map[k];if(midi<21||midi>108)return;var note=MIDI_TO_NOTE[midi];e.preventDefault();keyDownNotes[k]=note;handleUserPress(note,keyDomMap[note]);}
 },{passive:false});
+window.addEventListener('keyup',function(e){var k=(e.key||'').toLowerCase();if(keyDownNotes[k]){delete heldNotes[keyDownNotes[k]];delete keyDownNotes[k];}});
 
 $('pianoBgmFile').addEventListener('change',function(e){
     var files=Array.from(e.target.files||[]);if(!files.length)return;
@@ -9818,8 +9774,8 @@ $('pianoBgmFile').addEventListener('change',function(e){
         var file=files[i],name=file.name.replace(/\.[^.]+$/,'');
         hintTextEl.innerHTML='正在解码并识曲：<span>'+name+'</span>...';if(audioStateEl)audioStateEl.textContent='识曲中...';
         decodeFileToBuffer(file).then(function(audioBuffer){
-            return analyzeAudioBuffer(audioBuffer,function(prog){if(audioStateEl)audioStateEl.textContent='识曲 '+Math.round(prog*100)+'%';}).then(function(events){
-                var item={id:'up_'+Date.now()+'_'+i,name:name,blob:file,duration:audioBuffer.duration,notes:events};
+            return analyzeAudioBuffer(audioBuffer,function(prog){if(audioStateEl)audioStateEl.textContent='识曲 '+Math.round(prog*100)+'%';}).then(function(steps){
+                var item={id:'up_'+Date.now()+'_'+i,name:name,blob:file,duration:audioBuffer.duration,notes:steps};
                 uploadedSongs.push(item);dbPut(item);processNext(i+1);
             });
         }).catch(function(){alert('无法解码音频：'+name);processNext(i+1);});
@@ -9829,71 +9785,35 @@ $('pianoBgmFile').addEventListener('change',function(e){
 $('pianoMidiFile').addEventListener('change',function(e){
     var file=e.target.files&&e.target.files[0];if(!file)return;
     file.arrayBuffer().then(function(ab){
-        var notes=parseMidi(ab);if(!notes.length){alert('MIDI未解析到音符');return;}
-        var id='midi_'+Date.now();
-        uploadedSongs.push({id:id,name:file.name.replace(/\.[^.]+$/,'')+'（MIDI）',blob:null,duration:notes[notes.length-1].t+2,notes:notes});
-        populateSelect('song_'+(uploadedSongs.length-1));loadSongByValue(selectEl.value);
+        var steps=parseMidi(ab);if(!steps.length){alert('MIDI未解析到有效音符');return;}
+        var cur=selectEl.value||'';var merged=false;
+        if(cur.indexOf('song_')===0){var idx=parseInt(cur.slice(5),10),s=uploadedSongs[idx];if(s&&s.blob){s.notes=steps;s.duration=steps[steps.length-1].t+2;s.name=s.name.replace(/\s*\+ MIDI谱$/,'')+' + MIDI谱';dbPut(s);merged=true;populateSelect(cur);loadSongByValue(cur);if(audioStateEl)audioStateEl.textContent='已为当前MP3绑定精准MIDI谱';}}
+        if(!merged){var id='midi_'+Date.now();uploadedSongs.push({id:id,name:file.name.replace(/\.[^.]+$/,'')+'（MIDI）',blob:null,duration:steps[steps.length-1].t+2,notes:steps});populateSelect('song_'+(uploadedSongs.length-1));loadSongByValue(selectEl.value);}
     });
 });
 
 selectEl.addEventListener('change',function(){loadSongByValue(selectEl.value);});
 modeEl.addEventListener('change',function(){if(selectEl.value!=='free')loadSongByValue(selectEl.value);});
-
 if(autoAudioModeEl)autoAudioModeEl.addEventListener('change',function(){
-    if(this.value==='withMp3'&&useLocalAudio&&localAudioEl){
-        setLocalBgmUI(true);
-        if(autoPlaying){
-            syncMp3ToStep();localAudioEl.volume=.85;
-            var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});
-            if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';
-        }else{
-            if(audioStateEl)audioStateEl.textContent='原曲已开启：按琴键响对应片段';
-        }
-    }else{
-        clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);
-        if(autoPlaying&&audioStateEl)audioStateEl.textContent='纯钢琴自动弹奏中...';
-    }
+    if(this.value==='withMp3'&&useLocalAudio&&localAudioEl){setLocalBgmUI(true);if(autoPlaying){syncMp3ToStep();localAudioEl.volume=.85;var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';}else{if(audioStateEl)audioStateEl.textContent='原曲已开启：按琴键响对应片段';}}
+    else{clearMp3ChunkTimer();pauseLocalAudio();setLocalBgmUI(false);if(autoPlaying&&audioStateEl)audioStateEl.textContent='纯钢琴自动和弦弹奏中...';}
 });
-
 $('pianoRestartBtn').addEventListener('click',function(){stopAutoPlay(true);pauseLocalAudio();setLocalBgmUI(false);if(localAudioEl){try{localAudioEl.currentTime=0;}catch(e){}}loadSongByValue(selectEl.value);});
-autoPlayBtn.addEventListener('click',function(){
-    if(autoPlaying){pauseAutoPlay();return;}
-    if(autoPaused&&currentStep>0&&currentStep<currentNotes.length){startOrResumeAutoPlay(false);return;}
-    startOrResumeAutoPlay(true);
-});
-
-/* 试听原曲开关：打开后自动弹奏一边放歌一边弹；手动弹奏弹一个键响一段 */
+autoPlayBtn.addEventListener('click',function(){if(autoPlaying){pauseAutoPlay();return;}if(autoPaused&&currentStep>0&&currentStep<currentSteps.length){startOrResumeAutoPlay(false);return;}startOrResumeAutoPlay(true);});
 $('pianoBgmToggleBtn').addEventListener('click',function(){
     if(!useLocalAudio||!localAudioEl){alert('当前曲目没有可试听的原曲MP3');return;}
-    var next=!bgmEnabled;
-    setLocalBgmUI(next);
-    if(next){
-        if(autoAudioModeEl)autoAudioModeEl.value='withMp3';
-        localAudioEl.volume=.85;
-        if(autoPlaying){
-            syncMp3ToStep();
-            var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});
-            if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';
-        }else{
-            if(audioStateEl)audioStateEl.textContent='原曲已开启：按琴键响对应片段';
-        }
-    }else{
-        clearMp3ChunkTimer();pauseLocalAudio();
-        if(audioStateEl)audioStateEl.textContent=autoPlaying?'纯钢琴自动弹奏中...':'等待玩家弹奏';
-    }
+    var next=!bgmEnabled;setLocalBgmUI(next);
+    if(next){if(autoAudioModeEl)autoAudioModeEl.value='withMp3';localAudioEl.volume=.85;if(autoPlaying){syncMp3ToStep();var p=safePlay(localAudioEl);if(p&&p.catch)p.catch(function(){});if(audioStateEl)audioStateEl.textContent='自动弹奏 + 原曲MP3';}else{if(audioStateEl)audioStateEl.textContent='原曲已开启：按琴键响对应片段';}}
+    else{clearMp3ChunkTimer();pauseLocalAudio();if(audioStateEl)audioStateEl.textContent=autoPlaying?'纯钢琴自动和弦弹奏中...':'等待玩家弹奏';}
 });
 
-composerToggleBtn.addEventListener('click',function(){composerPanel.classList.toggle('open');if(composerPanel.classList.contains('open'))recordedNotes=(customNotesInput.value||'').trim().split(/\s+/).map(normalizeNote).filter(Boolean);});
-recordBtn.addEventListener('click',function(){isRecording=!isRecording;recordBtn.classList.toggle('recording',isRecording);recordBtn.textContent=isRecording?'⏹ 停止':'⏺ 录制';if(isRecording){stopAutoPlay(true);recordedNotes=(customNotesInput.value||'').trim().split(/\s+/).map(normalizeNote).filter(Boolean);if(selectEl.value!=='free'){selectEl.value='free';loadSongByValue('free');}}});
-undoBtn.addEventListener('click',function(){var arr=(customNotesInput.value||'').trim().split(/\s+/).filter(Boolean);arr.pop();recordedNotes=arr.map(normalizeNote).filter(Boolean);customNotesInput.value=recordedNotes.join(' ');});
+composerToggleBtn.addEventListener('click',function(){composerPanel.classList.toggle('open');if(composerPanel.classList.contains('open'))recordedNotes=(customNotesInput.value||'').trim().split(/\s+/).filter(Boolean);});
+recordBtn.addEventListener('click',function(){isRecording=!isRecording;recordBtn.classList.toggle('recording',isRecording);recordBtn.textContent=isRecording?'⏹ 停止':'⏺ 录制';if(isRecording){stopAutoPlay(true);recordedNotes=(customNotesInput.value||'').trim().split(/\s+/).filter(Boolean);if(selectEl.value!=='free'){selectEl.value='free';loadSongByValue('free');}}});
+undoBtn.addEventListener('click',function(){var arr=(customNotesInput.value||'').trim().split(/\s+/).filter(Boolean);arr.pop();recordedNotes=arr;customNotesInput.value=recordedNotes.join(' ');});
 clearBtn.addEventListener('click',function(){recordedNotes=[];customNotesInput.value='';});
-saveSongBtn.addEventListener('click',function(){var name=(customNameInput.value||'').trim()||('我的原创曲 '+(customSongs.length+1));var notes=(customNotesInput.value||'').trim().split(/\s+/).map(normalizeNote).filter(Boolean);if(!notes.length){alert('请先录制或输入有效音符');return;}var id=String(Date.now());customSongs.push({id:id,name:name,notes:notes});saveCustom();populateSelect('custom_'+id);renderChips();selectEl.value='custom_'+id;loadSongByValue(selectEl.value);});
+saveSongBtn.addEventListener('click',function(){var name=(customNameInput.value||'').trim()||('我的原创曲 '+(customSongs.length+1));var notes=(customNotesInput.value||'').trim().split(/\s+/).filter(Boolean);if(!notes.length){alert('请先录制或输入有效音符');return;}var id=String(Date.now());customSongs.push({id:id,name:name,notes:notes});saveCustom();populateSelect('custom_'+id);renderChips();selectEl.value='custom_'+id;loadSongByValue(selectEl.value);});
 
-function setLandscapeClass(on){
-    if(on){stageEl.classList.add('piano-force-landscape');document.body.classList.add('piano-landscape-on');}
-    else{stageEl.classList.remove('piano-force-landscape');document.body.classList.remove('piano-landscape-on');}
-    setTimeout(function(){resizeFx();scrollScore();if(lastHighlightedNote)scrollKeyboardToNote(lastHighlightedNote,true);},200);
-}
+function setLandscapeClass(on){if(on){stageEl.classList.add('piano-force-landscape');document.body.classList.add('piano-landscape-on');}else{stageEl.classList.remove('piano-force-landscape');document.body.classList.remove('piano-landscape-on');}setTimeout(function(){resizeFx();scrollScore();if(lastHighlightedKey)scrollKeyboardToNote(lastHighlightedKey,true);},200);}
 function enterLandscape(){if(window.innerWidth>900&&!('ontouchstart' in window))return;try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){});}catch(e){}setTimeout(function(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}if(window.innerHeight>window.innerWidth)setLandscapeClass(true);else setLandscapeClass(false);},180);}
 function exitLandscape(){setLandscapeClass(false);try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(e){}setTimeout(resizeFx,150);}
 $('pianoFullscreenBtn').addEventListener('click',function(){enterLandscape();setLandscapeClass(true);});
@@ -9907,45 +9827,29 @@ tabsBox.addEventListener('click',function(e){
         document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
         btn.classList.add('active');tab9.classList.add('active');
         stopSiteBackgroundMusic();setTimeout(stopSiteBackgroundMusic,120);setTimeout(stopSiteBackgroundMusic,360);
-        syncKeyboardMetrics();
-        populateSelect(selectEl.value||'none');renderChips();loadSongByValue(selectEl.value||'none');
-        setTimeout(function(){if(currentNotes[0])scrollKeyboardToNote(currentNotes[0],true);},220);
+        syncKeyboardMetrics();populateSelect(selectEl.value||'none');renderChips();loadSongByValue(selectEl.value||'none');
+        setTimeout(function(){if(currentSteps[0])scrollKeyboardToNote(currentSteps[0].notes[0],true);},220);
         enterLandscape();setTimeout(resizeFx,220);
-    }else{
-        stopAutoPlay(true);pauseLocalAudio();setLocalBgmUI(false);
-        if(stageEl.classList.contains('piano-force-landscape'))exitLandscape();
-    }
+    }else{stopAutoPlay(true);pauseLocalAudio();setLocalBgmUI(false);if(stageEl.classList.contains('piano-force-landscape'))exitLandscape();}
 },true);
 
 if(window.MutationObserver){new MutationObserver(function(){if(tab9.classList.contains('active')){stopSiteBackgroundMusic();setTimeout(stopSiteBackgroundMusic,120);}}).observe(tab9,{attributes:true,attributeFilter:['class']});}
-window.addEventListener('resize',function(){syncKeyboardMetrics();if(tab9.classList.contains('active')){resizeFx();scrollScore();if(lastHighlightedNote)scrollKeyboardToNote(lastHighlightedNote,true);}});
+window.addEventListener('resize',function(){syncKeyboardMetrics();if(tab9.classList.contains('active')){resizeFx();scrollScore();if(lastHighlightedKey)scrollKeyboardToNote(lastHighlightedKey,true);}});
 document.addEventListener('visibilitychange',function(){if(document.hidden){pauseAutoPlay();pauseLocalAudio();}});
 document.addEventListener('pointerdown',function unlockOnce(){getPianoCtx();document.removeEventListener('pointerdown',unlockOnce,true);},{capture:true,passive:true});
 
 function attachPresetFiles(p){
     var tasks=[];
-    if(p.midiUrl){
-        tasks.push(fetch(p.midiUrl).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(ab){
-            if(!ab)return;
-            var notes=parseMidi(ab);
-            if(notes&&notes.length){p.notes=notes;p.duration=notes[notes.length-1].t+2;}
-        }).catch(function(){}));
-    }
-    if(p.url){
-        tasks.push(fetch(p.url).then(function(r){return r.ok?r.blob():null;}).then(function(blob){
-            if(blob){p.blob=blob;}
-        }).catch(function(){}));
-    }
+    if(p.midiUrl){tasks.push(fetch(p.midiUrl).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(ab){if(!ab)return;var steps=parseMidi(ab);if(steps&&steps.length){p.notes=steps;p.duration=steps[steps.length-1].t+2;}}).catch(function(){}));}
+    if(p.url){tasks.push(fetch(p.url).then(function(r){return r.ok?r.blob():null;}).then(function(blob){if(blob)p.blob=blob;}).catch(function(){}));}
     return Promise.all(tasks);
 }
-
 dbAll().then(function(items){
     var saved=(items||[]).filter(function(it){return it&&it.notes&&String(it.id).indexOf('preset_')!==0;});
     uploadedSongs=saved.slice();
     return Promise.all(BUILTIN_PRESETS.map(function(bp){return attachPresetFiles(bp);})).then(function(){
         uploadedSongs=BUILTIN_PRESETS.concat(uploadedSongs);
-        populateSelect('song_0');
-        loadSongByValue(selectEl.value||'song_0');
+        populateSelect('song_0');loadSongByValue(selectEl.value||'song_0');
     });
 });
 })();
